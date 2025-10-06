@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>練習遊戲系統</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>練習遊戲系統</h1>
+        
+        <!-- 登入畫面 -->
+        <div id="login-screen" class="screen">
+            <h2>歡迎來到練習遊戲！</h2>
+            <p>請先輸入你的名字：</p>
+            <div class="login-form">
+                <input type="text" id="user-name" class="name-input" placeholder="請輸入你的名字" autocomplete="off">
+                <button id="login-btn" class="btn btn-primary">開始遊戲</button>
+            </div>
+        </div>
+        
+        <div id="start-screen" class="screen hidden">
+            <p id="welcome-message">歡迎來到宇謙練習遊戲！請選擇遊戲模式：</p>
+            
+            <div class="mode-selection">
+                <div class="mode-card" data-mode="fruit">
+                    <h3>⌨️ 打字練習</h3>
+                    <p>看圖片並輸入對應的中文詞彙</p>
+                    <button class="btn btn-mode">選擇此模式</button>
+                </div>
+                
+                <div class="mode-card" data-mode="scenario">
+                    <h3>🎭 情境判斷</h3>
+                    <p>根據圖片情境選擇對應的中文敘述</p>
+                    <button class="btn btn-mode">選擇此模式</button>
+                </div>
+            </div>
+            
+            <div id="game-instruction" class="game-instruction hidden"></div>
+        </div>
+        
+        <!-- 等級選擇畫面 -->
+        <div id="level-screen" class="screen hidden">
+            <h2>請選擇等級</h2>
+            <div id="level-selection-area" class="level-selection">
+                <!-- 等級按鈕將由 JS 動態生成 -->
+            </div>
+            <button id="back-to-modes-btn" class="btn btn-secondary">返回模式選擇</button>
+        </div>
+        
+        <div id="game-screen" class="screen hidden">
+            <h2 id="mode-title" class="mode-title"></h2>
+            <div class="score-board">
+                <button id="back-from-game-btn" class="btn btn-secondary btn-back">&#8592; 返回</button>
+                <span>玩家: <span id="player-name"></span></span>
+                <span>分數: <span id="score">0</span></span>
+                <span>題目: <span id="question-number">1</span>/<span id="total-questions">5</span></span>
+            </div>
+            
+            <div class="question-area">
+                <img id="question-image" src="" alt="題目圖片" class="question-image">
+                
+                <!-- 答題區域將由 JavaScript 動態生成 -->
+                <div id="answer-area"></div>
+                
+                <div id="feedback" class="feedback hidden"></div>
+                
+                <!-- 答對動畫 -->
+                <div id="correct-animation" class="correct-animation hidden">
+                    <div class="checkmark-circle">
+                        <div class="checkmark draw"></div>
+                    </div>
+                </div>
+                
+                <button id="next-btn" class="btn btn-next hidden">下一題</button>
+            </div>
+        </div>
+        
+        <div id="result-screen" class="screen hidden">
+            <h2>練習結束！</h2>
+            <p class="final-score">最終分數: <span id="final-score"></span></p>
+            <button id="restart-btn" class="btn btn-primary">重新開始</button>
+        </div>
+    </div>
+    
+    <script src="/static/js/game.js?v=1.1"></script>
+</body>
+</html>
