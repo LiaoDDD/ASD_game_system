@@ -31,6 +31,7 @@ const loginBtn = document.getElementById('login-btn');
 const welcomeMessage = document.getElementById('welcome-message');
 const playerNameDisplay = document.getElementById('player-name');
 const levelSelectionArea = document.getElementById('level-selection-area');
+const questionText = document.getElementById('question-text');
 
 // 登入事件處理
 loginBtn.addEventListener('click', handleLogin);
@@ -72,8 +73,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 card.dataset.mode = mode.id;
                 card.dataset.hasLevels = mode.has_levels;
                 
+                const icon = mode.id === 'fruit' ? '⌨️' : (mode.id === 'math' ? '➗' : (mode.id === 'scenario' ? '🎭' : '🎮'));
                 card.innerHTML = `
-                    <h3>${mode.id === 'fruit' ? '⌨️' : '🎭'} ${mode.name}</h3>
+                    <h3>${icon} ${mode.name}</h3>
                     <p>${mode.instruction}</p>
                     <button class="btn btn-mode">選擇此模式</button>
                 `;
@@ -105,15 +107,19 @@ async function handleModeSelection(event) {
                 card.className = 'level-card';
                 card.dataset.level = level;
 
+                let title = `等級 ${level}`;
                 let description = '挑戰開始！';
-                if (level == 1) {
-                    description = '從基礎水果開始練習';
-                } else if (level == 2) {
-                    description = '更多種類的水果等你挑戰';
+
+                if (selectedMode === 'fruit') {
+                    if (level == 1) description = '從基礎水果開始練習';
+                    else if (level == 2) description = '更多種類的水果等你挑戰';
+                } else if (selectedMode === 'math') {
+                    if (level == 1) { title = '單元 1：分數計算'; description = '加減分數小練習'; }
+                    else if (level == 2) { title = '單元 2：負數加減'; description = '負數加減法練習'; }
                 }
 
                 card.innerHTML = `
-                    <h3>等級 ${level}</h3>
+                    <h3>${title}</h3>
                     <p>${description}</p>
                 `;
 
@@ -210,6 +216,9 @@ async function startGame() {
         // 顯示模式標題和玩家名稱
         if (selectedMode === 'fruit') {
             modeTitle.textContent = `⌨️ 打字練習 - 等級 ${selectedLevel}`;
+        } else if (selectedMode === 'math') {
+            const unitName = selectedLevel == 1 ? '分數計算' : '負數加減';
+            modeTitle.textContent = `➗ 數學練習 - ${unitName}`;
         } else if (selectedMode === 'scenario') {
             modeTitle.textContent = '🎭 情境判斷';
         }
@@ -217,9 +226,9 @@ async function startGame() {
         // 顯示玩家名稱
         playerNameDisplay.textContent = userName;
         
-        // 顯示遊戲說明
-        gameInstruction.textContent = data.instruction;
-        gameInstruction.classList.remove('hidden');
+        // 隱藏遊戲說明列（避免顯示額外 bar）
+        gameInstruction.textContent = '';
+        gameInstruction.classList.add('hidden');
         
         // 顯示第一題
         displayQuestion(currentQuestion);
@@ -231,7 +240,18 @@ async function startGame() {
 }
 
 function displayQuestion(question) {
-    questionImage.src = `/static/images/${question.image}`;
+    // 根據題型顯示圖片或文字
+    if (question.image) {
+        questionImage.src = `/static/images/${question.image}`;
+        questionImage.classList.remove('hidden');
+        questionText.classList.add('hidden');
+        questionText.textContent = '';
+    } else {
+        questionImage.classList.add('hidden');
+        questionImage.src = '';
+        questionText.textContent = question.text || '';
+        questionText.classList.remove('hidden');
+    }
     feedback.classList.add('hidden');
     nextBtn.classList.add('hidden');
     selectedAnswer = null;

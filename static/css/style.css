@@ -151,6 +151,13 @@ h2 {
     background-color: #fafafa;
 }
 
+.question-text {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 20px;
+}
+
 .input-area {
     display: flex;
     justify-content: center;

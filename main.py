@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 import random
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 app = FastAPI()
 
@@ -40,6 +40,67 @@ scenario_questions = [
     {"id": 5, "image": "很開心.jpeg", "answer": "我很開心", "options": ["我很開心", "我很難過", "我很生氣", "我很害怕"], "description": "表達快樂情緒"},
 ]
 
+
+# --- 數學題目產生器 ---
+def lcm(a: int, b: int) -> int:
+    from math import gcd
+    return a * b // gcd(a, b)
+
+
+def simplify_fraction(n: int, d: int) -> Tuple[int, int]:
+    from math import gcd
+    if d == 0:
+        return n, d
+    g = gcd(abs(n), abs(d))
+    n //= g
+    d //= g
+    # keep sign on numerator
+    if d < 0:
+        n, d = -n, -d
+    return n, d
+
+
+def fraction_to_str(n: int, d: int) -> str:
+    n, d = simplify_fraction(n, d)
+    if d == 1:
+        return str(n)
+    return f"{n}/{d}"
+
+
+def generate_fraction_questions(count: int = 5) -> List[dict]:
+    qs: List[dict] = []
+    for i in range(count):
+        # denominators 2..10 to keep simple
+        d1 = random.randint(2, 10)
+        d2 = random.randint(2, 10)
+        n1 = random.randint(1, d1 - 1)
+        n2 = random.randint(1, d2 - 1)
+        op = random.choice(['+', '-'])
+        text = f"{n1}/{d1} {op} {n2}/{d2}"
+        L = lcm(d1, d2)
+        a = n1 * (L // d1)
+        b = n2 * (L // d2)
+        res_n = a + b if op == '+' else a - b
+        res_d = L
+        ans = fraction_to_str(res_n, res_d)
+        qs.append({"id": 1000 + i, "text": text, "answer": ans})
+    return qs
+
+
+def generate_negative_questions(count: int = 5) -> List[dict]:
+    def fmt(n: int) -> str:
+        return f"({n})" if n < 0 else str(n)
+
+    qs: List[dict] = []
+    for i in range(count):
+        a = random.randint(-9, 9)
+        b = random.randint(-9, 9)
+        op = random.choice(['+', '-'])
+        text = f"{fmt(a)} {op} {fmt(b)}"
+        ans_val = a + b if op == '+' else a - b
+        qs.append({"id": 2000 + i, "text": text, "answer": str(ans_val)})
+    return qs
+
 # 遊戲模式配置
 game_modes = {
     "fruit": {
@@ -54,6 +115,13 @@ game_modes = {
         "has_levels": False,
         "questions": scenario_questions,
         "input_type": "multiple_choice"
+    },
+    "math": {
+        "name": "數學練習",
+        "instruction": "請解出數學題目",
+        "has_levels": True,
+        # 這裡僅返回可選單元（1: 分數計算, 2: 負數加減）
+        "levels": {1: [], 2: []}
     }
 }
 
@@ -74,6 +142,15 @@ class SessionRequest(BaseModel):
 class StartGameRequest(BaseModel):
     mode: str
     level: int | None = None
+
+
+def normalize_math_answer(s: str) -> str:
+    """Normalize math text answers by trimming spaces and removing outer parentheses.
+    Examples: ' (-1) ' -> '-1', ' ( -1/2 ) ' -> '-1/2' """
+    ns = s.strip().replace(" ", "")
+    if len(ns) >= 2 and ns[0] == '(' and ns[-1] == ')':
+        ns = ns[1:-1]
+    return ns
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -116,7 +193,14 @@ async def start_game(request: StartGameRequest):
     if mode_config.get("has_levels", False):
         if request.level is None or request.level not in mode_config["levels"]:
             return {"error": "Invalid level for this mode"}
-        selected_questions = mode_config["levels"][request.level]
+        # 動態產生數學題目
+        if request.mode == "math":
+            if request.level == 1:
+                selected_questions = generate_fraction_questions(5)
+            else:
+                selected_questions = generate_negative_questions(5)
+        else:
+            selected_questions = mode_config["levels"][request.level]
     else:
         selected_questions = mode_config["questions"]
 
@@ -165,7 +249,13 @@ async def check_answer(request: AnswerRequest):
     session = game_sessions[request.session_id]
     current_q = session["questions"][session["current_question"]]
     
-    is_correct = request.answer.strip() == current_q["answer"]
+    # 依模式調整答案比對（數學模式允許輸入以括號包覆負數，如 (-1)）
+    if session["mode"] == "math":
+        user_ans = normalize_math_answer(request.answer)
+        expected = normalize_math_answer(str(current_q["answer"]))
+        is_correct = user_ans == expected
+    else:
+        is_correct = request.answer.strip() == current_q["answer"]
     
     if is_correct:
         session["score"] += 10
