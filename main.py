@@ -101,6 +101,30 @@ def generate_negative_questions(count: int = 5) -> List[dict]:
         qs.append({"id": 2000 + i, "text": text, "answer": str(ans_val)})
     return qs
 
+
+def generate_capacity_questions(count: int = 5) -> List[dict]:
+    qs: List[dict] = []
+    for i in range(count):
+        question_type = random.choice(["l_to_ml", "mixed_to_ml", "ml_to_l"])
+
+        if question_type == "l_to_ml":
+            liters = random.randint(1, 9)
+            text = f"{liters} 公升 = ? 毫升"
+            answer = str(liters * 1000)
+        elif question_type == "mixed_to_ml":
+            liters = random.randint(1, 5)
+            milliliters = random.choice([100, 200, 300, 400, 500, 600, 700, 800, 900])
+            text = f"{liters} 公升 {milliliters} 毫升 = ? 毫升"
+            answer = str(liters * 1000 + milliliters)
+        else:
+            liters = random.randint(1, 9)
+            total_ml = liters * 1000
+            text = f"{total_ml} 毫升 = ? 公升"
+            answer = str(liters)
+
+        qs.append({"id": 3000 + i, "text": text, "answer": answer})
+    return qs
+
 # 遊戲模式配置
 game_modes = {
     "fruit": {
@@ -120,8 +144,8 @@ game_modes = {
         "name": "數學練習",
         "instruction": "請解出數學題目",
         "has_levels": True,
-        # 這裡僅返回可選單元（1: 分數計算, 2: 負數加減）
-        "levels": {1: [], 2: []}
+        # 這裡僅返回可選單元（1: 分數計算, 2: 負數加減, 3: 容量單位）
+        "levels": {1: [], 2: [], 3: []}
     }
 }
 
@@ -197,8 +221,10 @@ async def start_game(request: StartGameRequest):
         if request.mode == "math":
             if request.level == 1:
                 selected_questions = generate_fraction_questions(5)
-            else:
+            elif request.level == 2:
                 selected_questions = generate_negative_questions(5)
+            else:
+                selected_questions = generate_capacity_questions(5)
         else:
             selected_questions = mode_config["levels"][request.level]
     else:

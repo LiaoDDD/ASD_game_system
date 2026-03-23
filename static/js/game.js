@@ -116,6 +116,7 @@ async function handleModeSelection(event) {
                 } else if (selectedMode === 'math') {
                     if (level == 1) { title = '單元 1：分數計算'; description = '加減分數小練習'; }
                     else if (level == 2) { title = '單元 2：負數加減'; description = '負數加減法練習'; }
+                    else if (level == 3) { title = '單元 3：容量單位'; description = '公升與毫升換算練習'; }
                 }
 
                 card.innerHTML = `
@@ -217,7 +218,10 @@ async function startGame() {
         if (selectedMode === 'fruit') {
             modeTitle.textContent = `⌨️ 打字練習 - 等級 ${selectedLevel}`;
         } else if (selectedMode === 'math') {
-            const unitName = selectedLevel == 1 ? '分數計算' : '負數加減';
+            let unitName = '數學單元';
+            if (selectedLevel == 1) unitName = '分數計算';
+            else if (selectedLevel == 2) unitName = '負數加減';
+            else if (selectedLevel == 3) unitName = '容量單位';
             modeTitle.textContent = `➗ 數學練習 - ${unitName}`;
         } else if (selectedMode === 'scenario') {
             modeTitle.textContent = '🎭 情境判斷';
